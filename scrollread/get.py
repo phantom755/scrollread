@@ -19,7 +19,7 @@ NETWORKS = {
         "586d06892d9967f86d78ca45d57f648c519e1f26cc1139633032d21ff03839b7",
     ),
 }
-SHEETWALK = "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.0.0/"
+SHEETWALK = "https://github.com/musicowololo-source/sheetwalk/releases/download/scrolls-1.1.0/"
 WINDINGS = json.loads((Path(__file__).parent / "windings.json").read_text())  # check sums of the archives
 
 

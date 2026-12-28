@@ -119,8 +119,12 @@ def read_all(asked):
     about.update(least=asked.least, passes=asked.passes, back=asked.back)
     if asked.scan:
         about["moved"] = dict(file=str(asked.move.resolve()), size=entry["um"] / um)
+    use_directml = asked.device == "directml"
+    device = "cpu" if use_directml else asked.device
+    if use_directml:
+        about["directml"] = dict(views=asked.dml_views, adapter=asked.dml_adapter)
     same_reading(asked.out, about)
-    if asked.device != "cpu" and not torch.cuda.is_available():
+    if device != "cpu" and not torch.cuda.is_available():
         text = (
             "this PyTorch finds no graphics card: install the one for your card, see https://pytorch.org/get-started/"
         )
@@ -157,15 +161,20 @@ def read_all(asked):
         if beyond > 0.99:
             raise SystemExit(text)
         print(f"careful: {text}", flush=True)
-    quick = asked.device != "cpu" and not asked.slow
+    quick = device != "cpu" and not asked.slow
     if quick and not nets.compiles():
         quick = False
         print("this PyTorch cannot compile the networks (it has no Triton): going on as with --slow", flush=True)
-    networks = {name: nets.load(file, asked.device, quick) for name, file in files.items()}
+    if use_directml:
+        from .directml import Reader
+
+        networks = {name: Reader(file, asked.dml_views, asked.dml_adapter) for name, file in files.items()}
+    else:
+        networks = {name: nets.load(file, device, quick) for name, file in files.items()}
     asked.out.mkdir(parents=True, exist_ok=True)
     (asked.out / "about.json").write_text(json.dumps(about, indent=1))
-    batch = asked.batch or (8 if quick else 4 if asked.device != "cpu" else 1)
-    options = dict(join=mean_of_odds, batch=batch, quick=quick, device=asked.device)
+    batch = asked.batch or (8 if quick else 4 if device != "cpu" else 1)
+    options = dict(join=mean_of_odds, batch=batch, quick=quick, device=device)
     room = asked.cubes * 128**3 // scan.edge**3  # --cubes counts cubes of 2 MB
     options.update(most=room // 3, room=room)
     area = reading.read(scan, um, surfaces, signs, networks, asked.passes, asked.out, **options)
@@ -178,6 +187,8 @@ def same_reading(folder, about):
     if (folder / "about.json").exists():
         before = about_reading(folder)
         other = [name for name, value in json.loads(json.dumps(about)).items() if before.get(name) != value]
+        if "directml" in before and "directml" not in about:
+            other.append("directml")
         if other:
             raise SystemExit(f"{folder} holds a reading with another {', '.join(other)}: give a new folder")
 
@@ -276,7 +287,9 @@ def main(arguments=None):
     act.add_argument("--slow", action="store_true", help="do not compile the networks (starts at once, runs slower)")
     act.add_argument("--processes", type=int, default=8, help="processes that fetch the scan, on Linux (%(default)s)")
     act.add_argument("--batch", type=int, help="windows that are read at a time: 8, with --slow 4, without a card 1")
-    act.add_argument("--device", default="cuda", choices=["cuda", "cpu"], help="cpu: without a graphics card, slowly")
+    act.add_argument("--device", default="cuda", choices=["cuda", "cpu", "directml"], help="inference backend")
+    act.add_argument("--dml-views", type=int, choices=[1, 8], help="DirectML spatial views per window (default 1)")
+    act.add_argument("--dml-adapter", type=int, help="DirectML adapter index (default 0)")
 
     act = kinds.add_parser("draw", help="pictures of all windings, or of one place")
     act.add_argument("reading", type=Path)
@@ -324,6 +337,17 @@ def main(arguments=None):
     act.add_argument("--apart", type=int, nargs=2, default=(500, 400), help="voxels between the places, first and last")
 
     asked = parser.parse_args(arguments)
+    if asked.action == "read":
+        if asked.device == "directml":
+            if asked.batch not in (None, 1):
+                parser.error("DirectML requires --batch 1")
+            if asked.dml_adapter is not None and asked.dml_adapter < 0:
+                parser.error("DirectML adapter index must be nonnegative")
+            asked.dml_views = asked.dml_views or 1
+            asked.dml_adapter = asked.dml_adapter or 0
+            asked.processes = 0
+        elif asked.dml_views is not None or asked.dml_adapter is not None:
+            parser.error("--dml-views and --dml-adapter require --device directml")
     if asked.action == "read" and bool(asked.scan) != bool(asked.move):
         parser.error("--scan and --move belong together, see `scrollread fit`")
     # more threads get in each other's way where only a part of the processors may be used, as on many rented machines
