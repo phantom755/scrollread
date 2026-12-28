@@ -730,7 +730,7 @@ def test_downloads_are_checked(tmp_path, monkeypatch):
         get.fetch((tmp_path / "net").as_uri(), tmp_path / "bad", "0" * 64)
     assert not (tmp_path / "bad").exists() and not (tmp_path / "bad.part").exists()
     with pytest.raises(SystemExit):  # before anything is downloaded
-        cli.main(["get", "PHerc0125", str(tmp_path / "none")])
+        cli.main(["get", "PHerc0172", str(tmp_path / "none")])
     assert not (tmp_path / "none").exists()
 
 
