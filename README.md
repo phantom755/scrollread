@@ -2,10 +2,10 @@
 
 **Looks for ink on every winding of an unrolled Herculaneum scroll, in one run, on one graphics card.**
 
-Programs can now unroll whole scrolls. [sheetwalk](https://github.com/musicowololo-source/sheetwalk) has done it for 19
-of them: 2,092 windings, 20.8 m² of papyrus. The next step is to look for ink on all of it. scrollread does this for a
-scroll in 6 to 68 minutes, for less than a dollar of rented computer time. It makes maps of the ink. Whether they show
-text, people have to judge. You get
+Programs can now unroll whole scrolls. [sheetwalk](https://github.com/musicowololo-source/sheetwalk) has done it for 21
+of them: 2,278 windings, 23.3 m² of papyrus. All 13 scrolls of the 2027 Grand Prize are among them. The next step is to
+look for ink on all of it. scrollread does this for a scroll in 6 to 68 minutes, for less than a dollar of rented
+computer time. It makes maps of the ink. Whether they show text, people have to judge. You get
 
 - **the ink on every winding**: pictures turned the way the text is read, TIFFs that fit the tifxyz surfaces, and an ink
   volume that VC3D shows over the scan,
@@ -29,9 +29,18 @@ published label for this place.*
 by scrollread. The fine dark lines are lines of Greek; at this size they show the columns but no words. A computer
 rented for $0.46 an hour read it in 33 minutes.*
 
+## New in 0.1.1
+
+* PHerc. 125 and 1218 bring the catalog to 21 scrolls. The detector weights are unchanged.
+* [Optional CPU acceleration](HARDWARE.md#cpu) speeds up the two default readers and CT sampling.
+  In four timed local reads of three PHerc. 211 regions the saved map tiles were byte-identical and total time
+  fell from 241.21 to 95.76 seconds on one Ryzen 9 5900XT.
+* [Windows DirectML](HARDWARE.md#windows-directml) runs inference on compatible GPUs with one or eight spatial
+  views. The eight-view mode is experimental. It changes the predictions. Start each configuration in a new folder.
+
 ## Try it
 
-You need Python 3.12 or later (3.10 and 3.11 will do for the scans from before December 2026) and a graphics card with
+For the standard GPU workflow you need Python 3.12 or later (3.10 and 3.11 will do for the scans from before December 2026) and a graphics card with
 24 GB of memory; with `--cubes 1000 --batch 2` 16 GB are enough. First install PyTorch for your card, see
 [pytorch.org](https://pytorch.org/get-started/locally/). On Windows `pip` would otherwise bring one that knows no card.
 
@@ -127,6 +136,7 @@ Reader V5 as well.
 | Scroll | scan | papyrus | of it sure | downloaded | time |
 |---|---|---:|---:|---:|---:|
 | PHerc. Paris 4 | older | 1.99 m² | 0.83 m² | 338 GB | 53 min |
+| PHerc. 125 | re-processed | 1.52 m² | 0.32 m² | 193 GB | 46 min |
 | PHerc. 139 | older | 1.31 m² | 0.60 m² | 226 GB | 33 min |
 | PHerc. 191 | re-processed | 1.59 m² | 0.20 m² | 208 GB | 49 min |
 | PHerc. 211 | re-processed | 1.12 m² | 0.20 m² | 143 GB | 36 min |
@@ -140,18 +150,19 @@ Reader V5 as well.
 | PHerc. 814 | older | 0.75 m² | 0.10 m² | 166 GB | 21 min |
 | PHerc. 826 | older | 0.70 m² | 0.16 m² | 183 GB | 23 min |
 | PHerc. 1203 | re-processed | 1.14 m² | 0.22 m² | 149 GB | 34 min |
+| PHerc. 1218 | re-processed | 0.94 m² | 0.12 m² | 134 GB | 32 min |
 | PHerc. 1299 | older | 0.13 m² | 0.01 m² | 45 GB | 6 min |
 | PHerc. 1447 | re-processed | 1.24 m² | 0.54 m² | 186 GB | 45 min |
 | PHerc. 1451 | older | 0.47 m² | 0.19 m² | 94 GB | 13 min |
 | PHerc. 1545 | older | 1.05 m² | 0.14 m² | 229 GB | 28 min |
 | PHerc. MAN B | older | 0.48 m² | 0.35 m² | 139 GB | 15 min |
-| **19 scrolls** | | **21.0 m²** | **5.0 m²** | **3.8 TB** | **10.7 h** |
+| **21 scrolls** | | **23.4 m²** | **5.4 m²** | **4.1 TB** | **12.0 h** |
 
-*On a rented RTX 4090 D for $0.46 an hour. The times contain compiling the networks and, for some, other work on the
-same card. "Sure" is the papyrus to which sheetwalk gives a confidence of 80 % or more. The areas are a little larger
-than sheetwalk's, because whole tiles are read.*
+*On a rented RTX 4090 D for $0.46 an hour, PHerc. 125 and 1218 on an RTX 4090 for $0.44. The times contain compiling the
+networks and, for some, other work on the same card. "Sure" is the papyrus to which sheetwalk gives a confidence of 80 %
+or more. The areas are a little larger than sheetwalk's, because whole tiles are read.*
 
-**Not every winding stays on its sheet.** sheetwalk is sure of 5.0 of these 21.0 m². On the rest a line of text may jump
+**Not every winding stays on its sheet.** sheetwalk is sure of 5.4 of these 23.4 m². On the rest a line of text may jump
 to the neighbouring sheet. `read --least 80` reads the sure part only.
 
 The Challenge's page of [open problems](https://scrollprize.org/2026_open_problems) asks for tools that read the chunks
@@ -214,7 +225,7 @@ scrollread read PHerc1447 data/PHerc1447/windings 1447 --models data/models --sc
 
 This piece shows the published text of w058 and fetches 2.4 GB; leave the last two options out for the whole scroll.
 `sharper` is the re-processed scan of a scroll. `second` is the new scan of PHerc. 1447, and for PHerc. 1451 the one at
-8.64 µm. A fit takes two and a half to seven minutes. In the eleven scrolls that were fitted, 98 to 100 % of the cubes
+8.64 µm. A fit takes two and a half to seven minutes. In the thirteen scrolls that were fitted, 98 to 100 % of the cubes
 agree clearly. sheetwalk brings its windings to the re-processed scans as well, with one affine map for each scroll.
 `fit` also follows small bends, and it copes with the new scan of PHerc. 1447, in which the scroll was turned by 179
 degrees.
@@ -243,8 +254,8 @@ average precision of 0.71, and the map that the volume was made from 0.75.
 `--surface-level 0` if they are given in the finest voxels of the scan, as the segments in the open bucket are. The
 program finds out by itself which side of a surface faces the axis of the scroll, where the writing is, and turns the
 pictures accordingly. If it is not sure of a side, it says so; if you then see no letters there, `--back` reads the
-other one. For the 19 scrolls that sheetwalk has unrolled it knows where the axis runs. With that it took the right side
-of all their 2,092 windings but one, which has less than 0.1 cm².
+other one. For the 21 scrolls that sheetwalk has unrolled it knows where the axis runs. With that it took the right side
+of all their 2,278 windings but one, which has less than 0.1 cm².
 
 Another ink detector can take the place of the two. `read` takes any checkpoint of the shape of the team's `ink_9um`
 models: put it into the folder of the networks as `my-model.pth` and give `--passes my-model:0`. The number is the

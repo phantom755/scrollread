@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scrollread"
-version = "0.1.0"
+version = "0.1.1"
 description = "Looks for ink on all windings of an automatically unrolled Herculaneum scroll in one run"
 readme = "README.md"
 license = "MIT"
@@ -24,6 +24,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+cpu = ["numba>=0.60"]
+directml = ["onnx>=1.16", "onnxruntime-directml>=1.20; sys_platform == 'win32'"]
 bench = ["matplotlib>=3.7"]
 test = ["pytest", "scikit-learn"]
 
@@ -31,7 +33,7 @@ test = ["pytest", "scikit-learn"]
 scrollread = "scrollread.cli:main"
 
 [tool.setuptools]
-packages = ["scrollread"]
+packages = ["scrollread", "scrollread_cpu"]
 
 [tool.setuptools.package-data]
 scrollread = ["*.json"]
